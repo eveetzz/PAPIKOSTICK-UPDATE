@@ -5,7 +5,6 @@ import { ComparisonBar } from "./compare-user/ComparisonBar";
 import { RadarSection } from "./compare-user/RadarSection";
 
 export const CompareModal = ({ users, onClose }) => {
-  if (!users || users.length === 0) return null;
   const [activeIndex, setActiveIndex] = useState(0);
   // 1. STATE & CONSTANTS
 
@@ -30,6 +29,7 @@ export const CompareModal = ({ users, onClose }) => {
   }, [users]);
 
   const currentCategory = groupedData[activeIndex];
+  if (!users || users.length === 0) return null;
 
   const THEME_COLORS = [
     {

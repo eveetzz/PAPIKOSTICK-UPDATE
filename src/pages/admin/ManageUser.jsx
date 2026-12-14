@@ -256,7 +256,7 @@ export const ManageUser = () => {
       cancelButtonText: "Batal",
     });
 
-    if (!confirmSend) return;
+    if (!confirmSend.isConfirmed) return;
 
     try {
       setLoading(true);
