@@ -271,7 +271,7 @@ export const Quiz = () => {
       result={result}
       topTraits={topTraits}
       onRestart={() => {
-        window.location.href = "/Index";
+        navigate("/Index");
       }}
     />
   ) : (
