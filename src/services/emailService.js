@@ -1,54 +1,39 @@
-import { doc, writeBatch } from "firebase/firestore";
-import React from "react";
-import { db } from "../firebase";
-import emailjs from "@emailjs/browser";
+import { apiRequest } from "./apiClient";
 
-const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
+/**
+ * Mengirim email undangan berisi kredensial awal.
+ *
+ * Email dikirim dari server. Password diambil dari koleksi internal yang tidak
+ * dapat dibaca klien, lalu dihapus setelah email berhasil dikirim.
+ *
+ * @param {string[]} selectedUsersIds
+ * @param {Array<object>} usersData dipertahankan untuk kompatibilitas signature
+ */
 export const sendEmail = async (selectedUsersIds, usersData) => {
   try {
-    const batch = writeBatch(db);
-    const formattedDate = new Date().toLocaleString("id-ID", {
-      dateStyle: "short",
-      timeStyle: "short",
+    if (!Array.isArray(selectedUsersIds) || selectedUsersIds.length === 0) {
+      return { success: false, error: "Tidak ada pengguna yang dipilih." };
+    }
+
+    const data = await apiRequest("/candidates/invite", {
+      method: "POST",
+      body: { userIds: selectedUsersIds },
     });
 
-    const emailPromise = selectedUsersIds.map((id) => {
-      const user = usersData.find((user) => user.id === id);
+    if (data.failed > 0) {
+      const firstFailure = data.results?.find((item) => !item.success);
+      return {
+        success: data.sent > 0,
+        error: firstFailure?.error || `${data.failed} email gagal dikirim.`,
+        data,
+      };
+    }
 
-      if (user && user.email) {
-        const userRef = doc(db, "users", id);
-        batch.update(userRef, {
-          emailSentAt: formattedDate,
-        });
-
-        const templateParams = {
-          to_name: user.displayName,
-          to_email: user.email,
-          to_password: user.password,
-        };
-
-        return emailjs.send(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_TEMPLATE_ID,
-          templateParams,
-          EMAILJS_PUBLIC_KEY,
-        );
-      }
-      return Promise.resolve();
-    });
-
-    await Promise.all(emailPromise);
-
-    await batch.commit();
-    return { success: true };
+    return { success: true, data };
   } catch (error) {
-    console.error("Error bulk email menggunakan EmailJS:", error);
     return {
       success: false,
-      error: error.message || "Gagal mengirim beberapa email.",
+      error: error.message || "Gagal mengirim email.",
     };
   }
 };

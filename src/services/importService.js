@@ -1,8 +1,9 @@
-import React from "react";
 import * as XLSX from "xlsx";
-import { collection, getDocs, where, query } from "firebase/firestore";
-import { db } from "../firebase";
+import { apiRequest } from "./apiClient";
 
+/**
+ * Membaca berkas XLSX di browser. Berkas tidak dikirim ke server.
+ */
 export const importUsers = (file) => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -12,7 +13,7 @@ export const importUsers = (file) => {
         const wb = XLSX.read(data, { type: "array" });
         const ws = wb.Sheets[wb.SheetNames[0]];
         resolve(XLSX.utils.sheet_to_json(ws));
-      } catch (err) {
+      } catch {
         reject(new Error("Gagal membaca format Excel."));
       }
     };
@@ -20,31 +21,42 @@ export const importUsers = (file) => {
   });
 };
 
+/**
+ * Menandai baris yang emailnya sudah terdaftar. Pemeriksaan dilakukan server.
+ */
 export const checkExistingUsers = async (data) => {
-  // Terima parameter 'data'
   if (!data || data.length === 0) return [];
 
   const emailsInFile = data
     .map((item) => item.Email?.toLowerCase().trim())
     .filter(Boolean);
 
-  const batchSize = 30;
-  let existingEmailsInFirestore = [];
-
-  for (let i = 0; i < emailsInFile.length; i += batchSize) {
-    const batch = emailsInFile.slice(i, i + batchSize);
-    const q = query(collection(db, "users"), where("email", "in", batch));
-    const querySnapshot = await getDocs(q);
-    querySnapshot.forEach((doc) => {
-      existingEmailsInFirestore.push(doc.data().email.toLowerCase().trim());
-    });
+  if (emailsInFile.length === 0) {
+    return data.map((item) => ({
+      ...item,
+      id: Math.random().toString(36).slice(2, 11),
+      isDuplicate: false,
+    }));
   }
+
+  let existing = [];
+  try {
+    const result = await apiRequest("/candidates/check-duplicates", {
+      method: "POST",
+      body: { emails: emailsInFile },
+    });
+    existing = result.existing || [];
+  } catch (error) {
+    console.error("Gagal memeriksa duplikat:", error.message);
+    existing = [];
+  }
+
+  const existingSet = new Set(existing.map((email) => email.toLowerCase().trim()));
+
   return data.map((item) => ({
     ...item,
-    id: Math.random().toString(36).substr(2, 9),
-    isDuplicate: existingEmailsInFirestore.includes(
-      item.Email?.toLowerCase().trim(),
-    ),
+    id: Math.random().toString(36).slice(2, 11),
+    isDuplicate: existingSet.has(item.Email?.toLowerCase().trim()),
   }));
 };
 

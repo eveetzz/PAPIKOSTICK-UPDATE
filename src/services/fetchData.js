@@ -1,128 +1,77 @@
-import React from "react";
-import { db } from "../firebase";
-import {
-  collection,
-  getDocs,
-  getDoc,
-  setDoc,
-  serverTimestamp,
-  doc,
-  updateDoc,
-} from "firebase/firestore";
-import { auth } from "../firebase";
+import { apiRequest } from "./apiClient";
 
-export const fetchQuestions = async () => {
+const SESSION_KEY = "exam_session_id";
+
+const setSessionId = (id) => {
   try {
-    const snapshot = await getDocs(collection(db, "questions"));
-    const data = [];
-    snapshot.forEach((doc) => {
-      data.push({ id: doc.id, ...doc.data() });
-    });
-    return data.sort((a, b) => parseInt(a.id) - parseInt(b.id));
-  } catch (error) {
-    console.error("Soal tidak tersedia atau terjadi kesalahan:", error);
+    if (id) localStorage.setItem(SESSION_KEY, id);
+  } catch {
+    /* localStorage tidak tersedia */
   }
 };
 
-export const fetchScoringRules = async () => {
+export const getSessionId = () => {
   try {
-    const snap = await getDocs(collection(db, "scoring_rules"));
-    if (snap.empty) return null;
-
-    const rules = {};
-    snap.docs.forEach((doc) => {
-      rules[doc.id] = doc.data();
-    });
-
-    return rules;
-  } catch (error) {
-    console.error("Tidak dapat memuat data", error);
-    return {};
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
   }
 };
 
-export const fetchScoringKey = async () => {
+const clearSessionId = () => {
   try {
-    const snap = await getDoc(doc(db, "app_config", "scoringKey_mvp"));
-    return snap.exists() ? snap.data().keys : null;
-  } catch (error) {
-    console.error("Kunci skor tidak tersedia atau terjadi kesalahan:", error);
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* abaikan */
   }
 };
 
-export const fetchAnalysisRules = async () => {
-  try {
-    const snap = await getDoc(doc(db, "app_config", "analysisRules_mvp"));
-    return snap.exists() ? snap.data().rules : null;
-  } catch (error) {
-    console.error("Data tidak tersedia atau terjadi kesalahan:", error);
-  }
+/**
+ * Memulai sesi ujian pada server.
+ *
+ * Durasi dan deadline ditetapkan server. Argumen lama `now` dan `deadline`
+ * diterima agar pemanggil tidak perlu diubah, tetapi tidak dipakai.
+ */
+export const startExam = async () => {
+  const data = await apiRequest("/exam-sessions", { method: "POST", body: {} });
+  setSessionId(data.sessionId);
+  return data;
 };
 
-export const fetchTraits = async () => {
-  try {
-    const snap = await getDocs(collection(db, "traitDefinitions"));
-    const result = {};
-    snap.forEach((doc) => {
-      result[doc.id] = {
-        category: doc.data().category,
-        description: doc.data().description,
-        interpretations: doc.data().interpretations || [],
-      };
-    });
-    return result;
-  } catch (error) {
-    console.error("Data tidak tersedia atau terjadi kesalahan:", error);
+/**
+ * Mengirim jawaban ke server. Server menghitung skor, menyimpan hasil, dan
+ * menetapkan status ujian.
+ *
+ * Parameter `report`, `topTraits`, dan `duration` dari klien diabaikan karena
+ * server menghitung ulang dari jawaban mentah.
+ */
+export const saveResult = async ({ answers, status, force = false }) => {
+  const sessionId = getSessionId();
+
+  if (!sessionId) {
+    throw new Error(
+      "Sesi ujian tidak ditemukan. Muat ulang halaman lalu mulai tes kembali.",
+    );
   }
+
+  // Pemanggil lama mengirim status "uncompleted" saat waktu habis. Kondisi itu
+  // berarti jawaban boleh tidak lengkap, jadi server diminta menerima submit.
+  const forceSubmit = force || status === "uncompleted";
+
+  const data = await apiRequest(`/exam-sessions/${sessionId}/submit`, {
+    method: "POST",
+    body: { force: Boolean(forceSubmit), answers },
+  });
+
+  clearSessionId();
+  return data;
 };
 
-export const saveResult = async ({
-  user,
-  userData,
-  answers,
-  report,
-  duration,
-  topTraits,
-}) => {
-  try {
-    const docId = `${user.uid}_${Date.now()}`;
-    await setDoc(doc(db, "user_results", docId), {
-      uid: user.uid,
-      displayName: userData?.displayName || "Anonymous",
-      email: user.email,
-      duration: duration,
-      answers: answers,
-      submittedAt: serverTimestamp(),
-      report: report,
-      topTraits: topTraits,
-    });
-  } catch (error) {
-    console.error("Gagal menyimpan hasil:", error);
-  }
-};
-
-export const updateExamStatus = async (status) => {
-  try {
-    await updateDoc(doc(db, "users", auth.currentUser.uid), {
-      examStatus: status,
-    });
-  } catch (error) {
-    console.error("Gagal memperbarui status ujian:", error);
-  }
-};
-
-export const startExam = async (user, now, deadline) => {
-  try {
-    await updateDoc(doc(db, "users", user.uid), {
-      examStatus: "in_progress",
-      examStartTime: now,
-      examEndTime: deadline,
-      hasReviewed: false,
-    });
-  } catch (error) {
-    console.error("Error starting exam:", error);
-  }
-};
+/**
+ * Status ujian ditetapkan server saat submit. Fungsi dipertahankan agar
+ * pemanggil lama tetap berjalan tanpa perubahan.
+ */
+export const updateExamStatus = async () => ({ success: true });
 
 export const getDisplayReport = (results) => {
   return results.reduce((acc, item) => {

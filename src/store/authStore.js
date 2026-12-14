@@ -11,13 +11,24 @@ import {
   browserSessionPersistence,
 } from "firebase/auth";
 import { auth, db } from "../firebase";
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-} from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
+import { apiRequest } from "../services/apiClient";
+
+/**
+ * Sinkronisasi profil ke server. Idempoten: bila dokumen `users` sudah ada,
+ * server tidak menimpanya.
+ */
+const syncProfile = async (name) => {
+  try {
+    return await apiRequest("/auth/sync-profile", {
+      method: "POST",
+      body: name ? { name } : {},
+    });
+  } catch (error) {
+    console.error("Gagal sinkronisasi profil:", error.message);
+    return null;
+  }
+};
 
 export const register = async (email, password, name) => {
   try {
@@ -27,19 +38,10 @@ export const register = async (email, password, name) => {
       password,
     );
 
-    await updateProfile(userCredential.user, {
-      displayName: name,
-    });
+    await updateProfile(userCredential.user, { displayName: name });
 
-    await setDoc(doc(db, "users", userCredential.user.uid), {
-      email,
-      displayName: name,
-      role: "user", //by default
-      examStatus: "-",
-      examStartTime: null,
-      examEndTime: null,
-      createdAt: Date.now(),
-    });
+    await syncProfile(name);
+
     return { success: true, user: userCredential.user };
   } catch (error) {
     return { success: false, error: error.message };
@@ -48,7 +50,6 @@ export const register = async (email, password, name) => {
 
 export const login = async (email, password) => {
   try {
-
     await setPersistence(auth, browserSessionPersistence);
 
     const userCredential = await signInWithEmailAndPassword(
@@ -66,8 +67,7 @@ export const login = async (email, password) => {
 
     return { success: true, user: userCredential.user, role: role };
   } catch (error) {
-    // return { success: false, error: error.message };
-    throw error
+    throw error;
   }
 };
 
@@ -75,6 +75,7 @@ export const googleLogin = async () => {
   const provider = new GoogleAuthProvider();
   try {
     const result = await signInWithPopup(auth, provider);
+    await syncProfile(result.user.displayName || undefined);
     return { success: true, user: result.user };
   } catch (error) {
     return { success: false, error: error.message };
@@ -103,7 +104,7 @@ export const checkAuth = (callback) => {
       callback(user, ref);
     } catch (error) {
       console.error("Error fetch doc:", error);
-      callback(user, null); // user ada tapi gagal ambil role
+      callback(user, null);
     }
   });
 };

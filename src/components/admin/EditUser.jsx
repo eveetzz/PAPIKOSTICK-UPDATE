@@ -25,6 +25,7 @@ export const EditUser = ({
   }, [users, isOpen]);
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -36,6 +37,7 @@ export const EditUser = ({
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    setSubmitError("");
   };
 
   const validateForm = () => {
@@ -56,12 +58,27 @@ export const EditUser = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      onSave(formData); // Pastikan parent (ManageUser) menerima objek ini
-      onClose();
+    setSubmitError("");
+    if (!validateForm()) return;
+
+    const result = await onSave(formData);
+    if (result && result.success === false) {
+      const fieldErrors = result.fieldErrors || [];
+      if (fieldErrors.length > 0) {
+        const nextErrors = {};
+        fieldErrors.forEach(({ field, message }) => {
+          nextErrors[field] = message;
+        });
+        setErrors(nextErrors);
+      } else {
+        setSubmitError(result.error || "Gagal menyimpan perubahan.");
+      }
+      return;
     }
+
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -83,6 +100,12 @@ export const EditUser = ({
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            {submitError && (
+              <div className="p-3 text-sm text-red-700 bg-red-100 border border-red-400 rounded-md">
+                {submitError}
+              </div>
+            )}
+
             {/* Nama */}
             <div>
               <label

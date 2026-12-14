@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "PAPI Kostick API",
+    "description": "Koleksi request untuk API backend aplikasi tes PAPI Kostick. Isi variabel baseUrl dan token sebelum dipakai.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "uid", "value": "" },
+    { "key": "resultId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "auth": { "type": "noauth" }
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Sync profile",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/sync-profile",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Nama Pengguna\"\n}" }
+          }
+        },
+        {
+          "name": "Me",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Candidates",
+      "item": [
+        {
+          "name": "List candidates",
+          "request": { "method": "GET", "url": "{{baseUrl}}/candidates" }
+        },
+        {
+          "name": "Get candidate",
+          "request": { "method": "GET", "url": "{{baseUrl}}/candidates/{{uid}}" }
+        },
+        {
+          "name": "Create candidate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/candidates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kandidat Contoh\",\n  \"email\": \"kandidat@example.com\",\n  \"password\": \"rahasia123\",\n  \"role\": \"user\",\n  \"position\": \"Staf Administrasi\",\n  \"company\": \"Universitas Contoh\",\n  \"sendInvite\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Update candidate",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/candidates/{{uid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nama Baru\",\n  \"position\": \"Analis\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete candidate",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/candidates/{{uid}}" }
+        },
+        {
+          "name": "Reset progress",
+          "request": { "method": "POST", "url": "{{baseUrl}}/candidates/{{uid}}/reset" }
+        },
+        {
+          "name": "Set review",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/candidates/{{uid}}/review",
+            "body": { "mode": "raw", "raw": "{\n  \"reviewed\": true\n}" }
+          }
+        },
+        {
+          "name": "Check duplicates",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/candidates/check-duplicates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emails\": [\"kandidat@example.com\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Send invites",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/candidates/invite",
+            "body": { "mode": "raw", "raw": "{\n  \"userIds\": [\"{{uid}}\"]\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exam",
+      "item": [
+        {
+          "name": "Create session",
+          "request": { "method": "POST", "url": "{{baseUrl}}/exam-sessions" }
+        },
+        {
+          "name": "Get session",
+          "request": { "method": "GET", "url": "{{baseUrl}}/exam-sessions/{{sessionId}}" }
+        },
+        {
+          "name": "Save answer",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/exam-sessions/{{sessionId}}/answers/1",
+            "body": { "mode": "raw", "raw": "{\n  \"choice\": \"A\"\n}" }
+          }
+        },
+        {
+          "name": "Submit session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/exam-sessions/{{sessionId}}/submit",
+            "body": { "mode": "raw", "raw": "{\n  \"force\": false\n}" }
+          }
+        },
+        {
+          "name": "Active questions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/config/questions" }
+        }
+      ]
+    },
+    {
+      "name": "Results",
+      "item": [
+        {
+          "name": "List results",
+          "request": { "method": "GET", "url": "{{baseUrl}}/results?page=1&limit=20" }
+        },
+        {
+          "name": "Get result",
+          "request": { "method": "GET", "url": "{{baseUrl}}/results/{{resultId}}" }
+        },
+        {
+          "name": "Compare results",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/results/compare",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultIds\": [\"{{resultId}}\", \"{{resultId}}\"],\n  \"traits\": [\"A\", \"G\", \"L\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Set review by result",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/results/{{resultId}}/review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewed\": true,\n  \"note\": \"Sesuai kebutuhan posisi\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "List audit logs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/audit-logs?page=1&limit=20" }
+        }
+      ]
+    }
+  ]
+}

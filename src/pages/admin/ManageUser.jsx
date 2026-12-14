@@ -68,8 +68,8 @@ export const ManageUser = () => {
   }, []);
 
   const handleAddUser = async (formData) => {
-    const { name, email, password, role } = formData;
-    const result = await addUser(name, email, password, role);
+    const { name, email, password, role, position, company } = formData;
+    const result = await addUser(name, email, password, role, position, company);
     if (result.success) {
       Swal.fire({
         title: "Berhasil!",
@@ -78,7 +78,7 @@ export const ManageUser = () => {
         confirmButtonColor: "#2563eb",
       });
       setIsAddModalOpen(false);
-    } else {
+    } else if (!result.fieldErrors?.length) {
       Swal.fire({
         title: "Gagal!",
         text: "Gagal menambahkan user: " + result.error,
@@ -86,6 +86,7 @@ export const ManageUser = () => {
         confirmButtonColor: "#e53e3e",
       });
     }
+    return result;
   };
 
   const handleEditUser = async (formData) => {
@@ -99,7 +100,7 @@ export const ManageUser = () => {
         confirmButtonColor: "#2563eb",
       });
       setIsEditModalOpen(false);
-    } else {
+    } else if (!result.fieldErrors?.length) {
       Swal.fire({
         title: "Gagal!",
         text: "Gagal mengupdate user: " + result.error,
@@ -107,6 +108,7 @@ export const ManageUser = () => {
         confirmButtonColor: "#e53e3e",
       });
     }
+    return result;
   };
 
   const handleResetUser = async () => {

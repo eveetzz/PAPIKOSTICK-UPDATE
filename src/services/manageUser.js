@@ -1,27 +1,34 @@
-import { db, firebaseConfig } from "../firebase";
+import { db } from "../firebase";
 import {
   collection,
-  getDocs,
-  getDoc,
-  setDoc,
-  serverTimestamp,
-  doc,
-  updateDoc,
-  deleteDoc,
   query,
   orderBy,
   onSnapshot,
-  writeBatch,
-  where,
 } from "firebase/firestore";
+import { apiRequest } from "./apiClient";
 
+const toFailure = (error) => ({
+  success: false,
+  error: error.message,
+  message: error.message,
+  fieldErrors: error.fieldErrors || [],
+  status: error.status,
+  code: error.code,
+});
+
+/**
+ * Langganan realtime daftar pengguna.
+ *
+ * Pembacaan tetap memakai Firestore agar tabel admin tetap realtime tanpa
+ * perubahan komponen. Penulisan seluruhnya melalui API.
+ */
 export const getUsers = (callback) => {
   const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
   return onSnapshot(q, (snapshot) => {
-    const users = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    const users = snapshot.docs.map((doc) => {
+      const { password, ...rest } = doc.data();
+      return { id: doc.id, ...rest };
+    });
     callback(users);
   });
 };
@@ -40,117 +47,67 @@ export const getUserResults = (callback) => {
   });
 };
 
+/**
+ * Membuat kandidat baru melalui API.
+ * Signature dipertahankan agar pemanggil lama tidak berubah.
+ */
 export const addUser = async (
   name,
   email,
   password,
-  role,
+  role = "user",
   position,
   company,
 ) => {
   try {
-    const signUpUrl = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${firebaseConfig.apiKey}`;
-    const signUpRes = await fetch(signUpUrl, {
+    const data = await apiRequest("/candidates", {
       method: "POST",
-      body: JSON.stringify({
-        email: email.toLowerCase().trim(), // Pastikan email bersih
-        password,
-        returnSecureToken: true,
-      }),
-      headers: { "Content-Type": "application/json" },
+      body: { name, email, password, role, position, company },
     });
-
-    const signUpData = await signUpRes.json();
-
-    // JIKA AUTH GAGAL, JANGAN LANJUT KE FIRESTORE
-    if (!signUpRes.ok) {
-      console.error("Auth Error:", signUpData.error.message);
-      throw new Error(signUpData.error.message);
-    }
-
-    const newUid = signUpData.localId;
-
-    await setDoc(doc(db, "users", newUid), {
-      email: email.toLowerCase().trim(),
-      displayName: name,
-      password: password,
-      role: role,
-      position: position || "-",
-      company: company || "-",
-      examStatus: "-",
-      examStartTime: null,
-      examEndTime: null,
-      createdAt: Date.now(),
-    });
-
-    return { success: true };
+    return { success: true, data };
   } catch (error) {
-    return { success: false, error: error.message };
+    return toFailure(error);
   }
 };
 
 export const editUser = async (uid, name, email, role) => {
   try {
-    await updateDoc(doc(db, "users", uid), {
-      email: email,
-      displayName: name,
-      role: role,
+    const data = await apiRequest(`/candidates/${uid}`, {
+      method: "PATCH",
+      body: { name, email, role },
     });
-
-    return { success: true };
+    return { success: true, data };
   } catch (error) {
-    return { success: false, error: error.message };
+    return toFailure(error);
   }
 };
 
 export const deleteUser = async (uid) => {
   try {
-    await deleteDoc(doc(db, "users", uid));
+    await apiRequest(`/candidates/${uid}`, { method: "DELETE" });
     return { success: true };
   } catch (error) {
-    return { success: false, error: error.message };
+    return toFailure(error);
   }
 };
 
 export const updateStatusReview = async (uid, newStatus) => {
   try {
-    await updateDoc(doc(db, "users", uid), {
-      hasReviewed: newStatus,
+    await apiRequest(`/candidates/${uid}/review`, {
+      method: "PATCH",
+      body: { reviewed: Boolean(newStatus) },
     });
     return { success: true };
   } catch (error) {
-    return { success: false, error: error.message };
+    return toFailure(error);
   }
 };
 
 export const resetStatusUser = async (uid) => {
   try {
-    // 1. Inisialisasi batch baru
-    const batch = writeBatch(db);
-
-    // 2. Daftarkan operasi Update ke dalam batch
-    const userRef = doc(db, "users", uid);
-    batch.update(userRef, {
-      examStatus: "-",
-      emailSentAt: null,
-    });
-
-    // 2. CARI dokumen di 'user_results' yang field 'uid'-nya cocok
-    const resultsRef = collection(db, "user_results");
-    const q = query(resultsRef, where("uid", "==", uid));
-    const querySnapshot = await getDocs(q);
-
-    // 3. Masukkan semua dokumen yang ditemukan ke dalam batch untuk dihapus
-    querySnapshot.forEach((document) => {
-      batch.delete(document.ref); // Menggunakan document.ref langsung jadi pasti akurat
-    });
-
-    // 4. Eksekusi semua operasi sekaligus secara atomik
-    await batch.commit();
-
+    await apiRequest(`/candidates/${uid}/reset`, { method: "POST" });
     return { success: true };
   } catch (error) {
-    console.error("Gagal reset user:", error); // Bagus untuk debugging di console
-    return { success: false, message: error.message }; // Menggunakan 'message' agar cocok dengan alert sebelumnya
+    return toFailure(error);
   }
 };

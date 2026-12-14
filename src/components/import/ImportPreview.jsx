@@ -27,15 +27,15 @@ export const ImportPreview = ({ data, setData, onClose, onConfirm }) => {
     } 
       
     setLoading(true);
+    const failures = [];
     for (let i = 0; i < validData.length; i++) {
       const user = validData[i];
 
       const generatedPassword = user.Password
         ? user.Password.toString()
         : generateRandomPassword(user.Nama);
-        
-      // Menggunakan data dari Excel (Nama, Email, Password, dll)
-      await onConfirm(
+
+      const result = await onConfirm(
         user.Nama, // || row[""] sesuaikan isi string dengan header di file excel
         user.Email,
         generatedPassword,
@@ -43,9 +43,26 @@ export const ImportPreview = ({ data, setData, onClose, onConfirm }) => {
         user.Posisi,
         user.Perusahaan,
       );
+      if (result && result.success === false) {
+        const fieldMessages = (result.fieldErrors || [])
+          .map(({ field, message }) => `${field}: ${message}`)
+          .join(", ");
+        const label = user.Nama || user.Email || `Baris ${i + 1}`;
+        failures.push(`${label} — ${fieldMessages || result.error || "gagal"}`);
+      }
       setProgress(Math.round(((i + 1) / validData.length) * 100));
     }
     setLoading(false);
+
+    if (failures.length > 0) {
+      return Swal.fire({
+        title: "Import Selesai dengan Catatan",
+        text: `${validData.length - failures.length} berhasil, ${failures.length} gagal.\n\n${failures.join("\n")}`,
+        icon: "warning",
+        confirmButtonColor: "#f59e0b",
+      }).then(() => onClose());
+    }
+
     Swal.fire({
       title: "Import Selesai!",
       text: `Berhasil menambahkan ${validData.length} data pengguna baru ke sistem.`,

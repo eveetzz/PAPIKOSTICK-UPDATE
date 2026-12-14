@@ -3,12 +3,17 @@
   "name": "psi-app",
   "private": true,
   "version": "0.0.0",
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "npm --prefix server run dev",
+    "server:start": "npm --prefix server start",
+    "server:install": "npm --prefix server install",
+    "test:scoring": "node --test server/tests/"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
