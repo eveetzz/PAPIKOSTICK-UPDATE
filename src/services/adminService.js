@@ -1,14 +1,12 @@
-import { functions, auth } from "../firebase";
-import { httpsCallable } from "firebase/functions";
+import { auth } from "../firebase";
+import { api } from "./api";
 
-const call = (name) => (payload) => httpsCallable(functions, name)(payload);
-
-export const createUser = call("createUser");
-export const editUser = call("editUser");
-export const deleteUser = call("deleteUser");
-export const resetProgress = call("resetProgress");
-export const setReview = call("setReview");
-export const sendExamEmail = call("sendExamEmail");
+export const createUser = (payload) => api("createUser", payload);
+export const editUser = (payload) => api("editUser", payload);
+export const deleteUser = (payload) => api("deleteUser", payload);
+export const resetProgress = (payload) => api("resetProgress", payload);
+export const setReview = (payload) => api("setReview", payload);
+export const sendExamEmail = (payload) => api("sendExamEmail", payload);
 
 export const refreshMyToken = () => {
   return auth.currentUser ? auth.currentUser.getIdToken(true) : Promise.resolve();

@@ -9,6 +9,7 @@ Detail per phase ada di folder [`phase/`](./phase/):
 - [Phase 2](./phase/02-phase2.md)
 - [Phase 3](./phase/03-phase3.md)
 - [Phase 4](./phase/04-phase4.md)
+- [Phase 5](./phase/05-phase5.md) — Port ke Node server (Render), Blaze gagal
 
 ## Keputusan arsitektur
 
