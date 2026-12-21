@@ -1,5 +1,3 @@
-import { functions } from "../firebase";
-import { httpsCallable } from "firebase/functions";
+import { call } from "./api";
 
-export const startExam = (payload) =>
-  httpsCallable(functions, "startExam")(payload || {});
+export const startExam = call("startExam");

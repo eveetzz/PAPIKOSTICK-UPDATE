@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { auth, db, functions } from "../firebase";
-import { httpsCallable } from "firebase/functions";
+import { auth, db } from "../firebase";
+import { call } from "../services/api";
 import { getQuestions } from "../services/fetchJson";
 
 import Swal from "sweetalert2";
@@ -124,8 +124,7 @@ export const Quiz = () => {
             allowEscapeKey: false,
           }).then(async () => {
             try {
-              const requestExtra = httpsCallable(functions, "requestExtraTime");
-              const res = await requestExtra({});
+              const res = await call("requestExtraTime")({});
               const extra = res.data.extraDeadline;
               setExtraDeadline(extra);
               setIsExtraTime(true); // Mengunci timer utama ini agar berhenti total
@@ -201,8 +200,7 @@ export const Quiz = () => {
     try {
       setIsSaving(true);
 
-      const submitExam = httpsCallable(functions, "submitExam");
-      const res = await submitExam({
+      const res = await call("submitExam")({
         answers: answersRef.current,
         force: forceSubmit,
       });

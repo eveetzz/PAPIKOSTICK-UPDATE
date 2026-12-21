@@ -9,6 +9,7 @@ Detail per phase ada di folder [`phase/`](./phase/):
 - [Phase 2](./phase/02-phase2.md)
 - [Phase 3](./phase/03-phase3.md)
 - [Phase 4](./phase/04-phase4.md)
+- [Phase 5](./phase/05-node-server.md)
 
 ## Keputusan arsitektur
 
@@ -192,6 +193,16 @@ HttpsError("permission-denied", "Tes tidak in_progress")
 - `getUserResults` terima arg `maxResults` opsional; dashboard pakai `limit(5)`.
 - "Tes Bulan Ini" dihitung dari `users.examStartTime` + `completed`.
 - Reads mount dashboard: `2N + 2M` → `N + 5`.
+
+## Phase 5 — Node Server: DONE
+
+- Blaze upgrade gagal → Cloud Functions tidak bisa di-deploy.
+- Backend pindah ke Node/Express lokal pakai Admin SDK + service account.
+- 10 handler dipindah verbatim dari `functions/index.js`; signature `(data, context)`.
+- ESM + `export const`, selaras dengan frontend.
+- `AppError` → JSON error identik `onCall` (`functions/xxx`).
+- Client shim `src/services/api.js` menggantikan `httpsCallable`.
+- Server menyajikan `dist/` + `/api/*` → satu origin, tanpa CORS.
 
 ## Risiko sengaja dibiarkan
 
