@@ -1,5 +1,3 @@
-import { rule } from "postcss";
-
 export const generateReport = (rawScores, analysisRules, traits) => {
   try {
     const report = [];

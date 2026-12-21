@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
 import { submitDate } from "../../utils/formatDate";
 import { ScoreRadar } from "../../components/test-results/ScoreRadar";
-import { getUsers, updateStatusReview } from "../../services/manageUser";
+import { getUsers } from "../../services/manageUser";
 import { PDFViewer } from "@react-pdf/renderer";
 import { PreviewPDF } from "../../components/export/PreviewPDF";
 import { UserReportPDF } from "../../components/export/UserReportPDF";

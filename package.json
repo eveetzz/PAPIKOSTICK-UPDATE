@@ -8,7 +8,8 @@
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "backfill:claims": "node scripts/backfill-admin-claims.js"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

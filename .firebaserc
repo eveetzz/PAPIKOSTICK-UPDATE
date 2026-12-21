@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "tugas-akhir-papikostick"
+    "default": "tugas-akhir-papikostick",
+    "demo": "demo-psi"
   }
 }

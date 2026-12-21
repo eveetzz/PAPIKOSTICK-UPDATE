@@ -1,12 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { auth, db } from "../firebase";
-import { saveResult, updateExamStatus } from "../services/fetchData";
-import {
-  getQuestions,
-  getAnalysisRules,
-  getScoringRules,
-  getTraits,
-} from "../services/fetchJson";
+import { auth, db, functions } from "../firebase";
+import { httpsCallable } from "firebase/functions";
+import { getQuestions } from "../services/fetchJson";
 
 import Swal from "sweetalert2";
 
@@ -15,19 +10,11 @@ import { ResultScreen } from "../components/exam/ResultScreen";
 
 import { useNavigate } from "react-router-dom";
 
-import { getDuration } from "../utils/getDuration";
-import { calculateScore } from "../utils/calculateScore";
-import { generateReport } from "../utils/generateReport";
-import { getTopTraits } from "../utils/getTopTraits";
-
 import { doc, getDoc } from "firebase/firestore";
 import { useAuth } from "../components/security/AuthGuard";
 
 export const Quiz = () => {
   const [questions, setQuestions] = useState([]);
-  const [scoringRules, setScoringRules] = useState([]);
-  const [analysisRules, setAnalysisRules] = useState([]);
-  const [traits, setTraits] = useState({});
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,7 +31,6 @@ export const Quiz = () => {
   });
 
   const [visualDeadline, setVisualDeadline] = useState(null);
-  const [startTime, setStartTime] = useState(null);
   const [actualDeadline, setActualDeadline] = useState(null);
   const [extraDeadline, setExtraDeadline] = useState(null);
   const [duration, setDuration] = useState(null);
@@ -52,19 +38,11 @@ export const Quiz = () => {
   // ✅ Ref untuk menghindari stale closure di dalam interval
   const answersRef = useRef(answers);
   const questionsRef = useRef(questions);
-  const scoringRulesRef = useRef(scoringRules);
-  const analysisRulesRef = useRef(analysisRules);
-  const traitsRef = useRef(traits);
-  const startTimeRef = useRef(startTime);
   const handleSubmitRef = useRef(null);
 
   // ✅ Sync semua ref setiap kali state terkait berubah
   useEffect(() => { answersRef.current = answers; }, [answers]);
   useEffect(() => { questionsRef.current = questions; }, [questions]);
-  useEffect(() => { scoringRulesRef.current = scoringRules; }, [scoringRules]);
-  useEffect(() => { analysisRulesRef.current = analysisRules; }, [analysisRules]);
-  useEffect(() => { traitsRef.current = traits; }, [traits]);
-  useEffect(() => { startTimeRef.current = startTime; }, [startTime]);
 
   const navigate = useNavigate();
 
@@ -76,11 +54,17 @@ export const Quiz = () => {
 
         if (data && data.examEndTime) {
           const realDeadline = data.examEndTime.toMillis();
-          const startDeadline = data.examStartTime.toMillis();
 
-          setStartTime(startDeadline);
           setActualDeadline(realDeadline);
-          setVisualDeadline(realDeadline);
+
+          if (data.extraDeadline) {
+            const extra = data.extraDeadline.toMillis();
+            setExtraDeadline(extra);
+            setIsExtraTime(true);
+            setVisualDeadline(extra);
+          } else {
+            setVisualDeadline(realDeadline);
+          }
         }
       } catch (error) {
         console.error("error cant set timer", error);
@@ -93,9 +77,6 @@ export const Quiz = () => {
 
   useEffect(() => {
     setQuestions(getQuestions());
-    setScoringRules(getScoringRules());
-    setAnalysisRules(getAnalysisRules());
-    setTraits(getTraits());
   }, []);
 
   // PERINGATAN JIKA MAU TUTUP TAB
@@ -141,11 +122,22 @@ export const Quiz = () => {
             confirmButtonColor: "#3085d6",
             allowOutsideClick: false,
             allowEscapeKey: false,
-          }).then(() => {
-            const extra = Date.now() + 5 * 60 * 1000;
-            setExtraDeadline(extra);
-            setIsExtraTime(true); // Mengunci timer utama ini agar berhenti total
-            setVisualDeadline(extra);
+          }).then(async () => {
+            try {
+              const requestExtra = httpsCallable(functions, "requestExtraTime");
+              const res = await requestExtra({});
+              const extra = res.data.extraDeadline;
+              setExtraDeadline(extra);
+              setIsExtraTime(true); // Mengunci timer utama ini agar berhenti total
+              setVisualDeadline(extra);
+            } catch (err) {
+              console.error("Gagal minta waktu tambahan:", err);
+              Swal.fire({
+                title: "Gagal",
+                text: err.message || "Tidak dapat mengambil waktu tambahan.",
+                icon: "error",
+              });
+            }
           });
         }
       }
@@ -188,19 +180,9 @@ export const Quiz = () => {
       options = {};
     }
 
-    const { forceSubmit = false, status = "completed" } = options;
+    const { forceSubmit = false } = options;
 
-    const user = auth.currentUser;
-    if (!user) return alert("User tidak ditemukan");
-
-    if (
-      Object.keys(scoringRulesRef.current).length === 0 ||
-      Object.keys(traitsRef.current).length === 0 ||
-      Object.keys(analysisRulesRef.current).length === 0
-    ) {
-      alert("Data konfigurasi (scoring/traits) belum siap.");
-      return;
-    }
+    if (!auth.currentUser) return alert("User tidak ditemukan");
 
     if (questionsRef.current.length === 0) {
       alert("Data soal belum siap.");
@@ -219,34 +201,27 @@ export const Quiz = () => {
     try {
       setIsSaving(true);
 
-      const scores = calculateScore(answersRef.current, scoringRulesRef.current);
-      const report = generateReport(scores, analysisRulesRef.current, traitsRef.current);
-
-      const dataDuration = getDuration(startTimeRef.current);
-      const duration = dataDuration.durationFormatted;
-
-      const topTraits = getTopTraits(report);
-
-      await saveResult({
-        user,
-        userData,
+      const submitExam = httpsCallable(functions, "submitExam");
+      const res = await submitExam({
         answers: answersRef.current,
-        report,
-        duration,
-        topTraits,
-        status,
+        force: forceSubmit,
       });
 
-      localStorage.removeItem("temp_answers");
-      await updateExamStatus(status);
+      const { report, topTraits: top, duration: dur } = res.data;
 
-      setDuration(duration);
+      localStorage.removeItem("temp_answers");
+
+      setDuration(dur);
       setResult(report);
-      setTopTraits(topTraits);
+      setTopTraits(top);
       setShowTable(true);
-    } catch (error) {
-      console.error("Detail Error Submit:", error);
-      alert("Terjadi kesalahan saat menyimpan. Silakan coba lagi.");
+    } catch (err) {
+      console.error("Detail Error Submit:", err);
+      Swal.fire({
+        title: "Gagal menyimpan",
+        text: err.message || "Terjadi kesalahan. Silakan coba lagi.",
+        icon: "error",
+      });
     } finally {
       setIsSaving(false);
     }

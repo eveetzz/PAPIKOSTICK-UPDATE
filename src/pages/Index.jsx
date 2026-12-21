@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { auth, db } from "../firebase";
 import { updateDoc, doc, getDoc } from "firebase/firestore";
-import { startExam } from "../services/fetchData";
+import { startExam } from "../services/examService";
 import { useAuth } from "../components/security/AuthGuard";
 import headLogo from "../assets/image 38.png";
 import { InstructionScreen } from "./InstructionScreen";
@@ -53,12 +53,7 @@ export const Index = () => {
 
   const handleExamStart = async () => {
     try {
-      const examDuration = 15;
-      const now = new Date();
-      const deadline = new Date(now.getTime() + examDuration * 60000);
-
-      await startExam(user, now, deadline);
-
+      await startExam();
       navigate("/Quiz");
     } catch (error) {
       console.error("Error starting exam:", error);

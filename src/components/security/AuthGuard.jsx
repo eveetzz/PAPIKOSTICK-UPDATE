@@ -14,19 +14,17 @@ export default function AuthGuard({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = checkAuth((currentUser, snap) => {
+    const unsubscribe = checkAuth((currentUser, snap, claimRole) => {
       if (currentUser) {
         setUser(currentUser);
         try {
-          if (snap?.exists()) {
-            const data = snap.data();
-            // setRole(snap?.exists() ? snap.data().role : "user");
-            setUserData(data);
-            setRole(data.role || "user");
+          if (snap && snap.exists()) {
+            setUserData(snap.data());
           }
+          setRole(claimRole || "user");
         } catch (error) {
           console.error("Error fetch role:", error);
-          setRole("user"); // Default fallback
+          setRole(claimRole || "user");
         }
       } else {
         setUser(null);

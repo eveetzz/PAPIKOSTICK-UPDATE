@@ -1,6 +1,4 @@
-import { collection, doc, getDocs, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { db } from "../../firebase";
 import {
   Users,
   ClipboardCheck,
@@ -16,8 +14,7 @@ import { formatDistanceToNow } from "date-fns";
 import { id } from "date-fns/locale";
 
 import { LoadingSpinner } from "../../components/LoadingSpinner";
-import { data, useNavigate } from "react-router-dom";
-import { calculateTotalPersonalityScores } from "../../services/dataCharts";
+import { useNavigate } from "react-router-dom";
 import { getUserResults, getUsers } from "../../services/manageUser";
 
 export const DashboardAdmin = () => {
@@ -36,114 +33,62 @@ export const DashboardAdmin = () => {
   const nav = useNavigate();
 
   useEffect(() => {
-    const getAllUsers = getUsers(setDisplayedUsers);
+    const unsubUsers = getUsers((users) => {
+      const totalUsers = users.length;
 
-    return () => getAllUsers();
-  }, []);
+      const completedTest = users.filter(
+        (u) => u.examStatus === "completed",
+      ).length;
 
-  useEffect(() => {
-    const getAllUserResults = getUserResults(setRecentActivity);
+      const pendingReview = users.filter(
+        (u) => u.hasReviewed === false,
+      ).length;
 
-    return () => getAllUserResults();
-  }, []);
+      // Tes Bulan Ini: dihitung dari users (examStartTime), bukan user_results.
+      // Bulan saat tes dikerjakan + status completed.
+      const currentMonth = new Date().getMonth();
+      const testThisMonth = users.filter((u) => {
+        if (u.examStatus !== "completed" || !u.examStartTime) return false;
+        const date = u.examStartTime.toDate
+          ? u.examStartTime.toDate()
+          : new Date(u.examStartTime);
+        return date.getMonth() === currentMonth;
+      }).length;
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // fetch koleksi users
-        const userQuery = query(
-          collection(db, "users"),
-          orderBy("createdAt", "desc"),
-        );
-        const userSnaps = await getDocs(userQuery);
-
-        const userList = userSnaps.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        // fetch user_results
-
-        // sort ambil yang terbaru
-        const resultQuery = query(
-          collection(db, "user_results"),
-          orderBy("submittedAt", "desc"),
-        );
-        const resultSnaps = await getDocs(resultQuery);
-
-        const resultsList = resultSnaps.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        // hitung stats
-        const totalUsers = userList.length;
-
-        const completedTest = userList.filter(
-          (u) => u.examStatus === "completed",
-        ).length;
-
-        const pendingReview = userList.filter(
-          (u) => u.hasReviewed === false,
-        ).length;
-
-        // tes bulan ini
-        const now = new Date();
-        const currentMonth = now.getMonth();
-        // const currentYear = now.getFullYear();
-
-        const testThisMonth = resultsList.filter((res) => {
-          const date = res.submittedAt?.toDate
-            ? res.submittedAt.toDate()
-            : new Date(res.submittedAt);
-          return date.getMonth() === currentMonth;
-        }).length;
-
-        const recentActivities = resultsList.slice(0, 5).map((res) => {
-          let actionLabel = "Menyelesaikan tes";
-
-          if (res.examStatus === "in_progress") {
-            actionLabel = "Memulai tes";
-          }
-
+      const statusReview = users
+        .filter((u) => u.hasReviewed === false)
+        .slice(0, 5)
+        .map((u) => {
+          const date = u.examEndTime?.toDate
+            ? u.examEndTime.toDate()
+            : new Date();
           return {
-            name: res.displayName || "unknown",
-            action: actionLabel,
-            time: res.duration,
+            name: u.displayName,
+            time: formatDistanceToNow(date, { addSuffix: true, locale: id }),
           };
         });
 
-        const statusReview = userList
-          .filter((u) => u.hasReviewed === false)
-          .slice(0, 5)
-          .map((u) => {
-            const date = u.examEndTime?.toDate
-              ? u.examEndTime.toDate()
-              : new Date();
-            return {
-              name: u.displayName,
-              time: formatDistanceToNow(date, { addSuffix: true, locale: id }),
-            };
-          });
+      setStats({ totalUsers, completedTest, testThisMonth, pendingReview });
+      setStatusReview(statusReview);
+      setDisplayedUsers(users);
+      setLoading(false);
+    });
 
-        setStats({
-          totalUsers,
-          completedTest,
-          testThisMonth,
-          pendingReview,
-        });
+    // Aktivitas terbaru: cukup 5 dokumen terakhir.
+    const unsubResults = getUserResults((results) => {
+      const recent = (results || []).slice(0, 5).map((res) => ({
+        name: res.displayName || "unknown",
+        action:
+          res.examStatus === "in_progress" ? "Memulai tes" : "Menyelesaikan tes",
+      }));
+      setRecentActivity(recent);
+      setLoading(false);
+    }, 5);
 
-        setRecentActivity(recentActivities);
-        setStatusReview(statusReview);
-        setDisplayedUsers(userList);
-      } catch (error) {
-        console.error("Error fetching dashboard data:", error);
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      unsubUsers();
+      unsubResults();
     };
-
-    fetchData();
   }, []);
 
   if (loading) return <LoadingSpinner />;

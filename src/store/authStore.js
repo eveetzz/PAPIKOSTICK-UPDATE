@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  getIdTokenResult,
   GoogleAuthProvider,
   signInWithPopup,
   updateProfile,
@@ -46,6 +47,17 @@ export const register = async (email, password, name) => {
   }
 };
 
+export const getRole = async (user, fallback = "user") => {
+  if (!user) return fallback;
+  try {
+    const token = await user.getIdTokenResult();
+    if (token.claims && token.claims.role) return token.claims.role;
+  } catch (e) {
+    console.warn("Gagal baca role dari claim:", e.message);
+  }
+  return fallback;
+};
+
 export const login = async (email, password) => {
   try {
 
@@ -57,12 +69,12 @@ export const login = async (email, password) => {
       password,
     );
 
+    let fieldRole = "user";
     const snap = await getDoc(doc(db, "users", userCredential.user.uid));
-    let role = "user";
-
-    if (snap.exists()) {
-      role = snap.data().role || "user";
+    if (snap.exists() && snap.data().role) {
+      fieldRole = snap.data().role;
     }
+    const role = await getRole(userCredential.user, fieldRole);
 
     return { success: true, user: userCredential.user, role: role };
   } catch (error) {
@@ -98,12 +110,14 @@ export const checkAuth = (callback) => {
       return;
     }
     try {
-      const snap = doc(db, "users", user.uid);
-      const ref = await getDoc(snap);
-      callback(user, ref);
+      const ref = await getDoc(doc(db, "users", user.uid));
+      const fieldRole = ref.exists() && ref.data().role ? ref.data().role : "user";
+      const role = await getRole(user, fieldRole);
+      callback(user, ref, role);
     } catch (error) {
       console.error("Error fetch doc:", error);
-      callback(user, null); // user ada tapi gagal ambil role
+      const role = await getRole(user, "user");
+      callback(user, null, role);
     }
   });
 };

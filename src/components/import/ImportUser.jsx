@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { checkExistingUsers, importUsers } from "../../services/importService";
 import { useDropzone } from "react-dropzone";
 import { ImportPreview } from "./ImportPreview";
-import { addUser } from "../../services/manageUser";
+import { createUser } from "../../services/adminService";
 import { Upload, X } from "lucide-react";
 
 export const ImportUser = ({ isOpen, onClose }) => {
@@ -33,6 +33,10 @@ export const ImportUser = ({ isOpen, onClose }) => {
     }
   }, []);
 
+  const handleConfirm = async (name, email, password, role, position, company) => {
+    await createUser({ name, email, password, role, position, company });
+  };
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
@@ -53,7 +57,7 @@ export const ImportUser = ({ isOpen, onClose }) => {
           data={previewData}
           setData={setPreviewData}
           onClose={handleClose}
-          onConfirm={addUser}
+          onConfirm={handleConfirm}
         />
       ) : (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

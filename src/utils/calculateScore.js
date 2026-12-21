@@ -1,5 +1,3 @@
-import { rule } from "postcss";
-
 export const calculateScore = (answers, scoringRules) => {
   try {
     // 1. Inisialisasi semua skor 0

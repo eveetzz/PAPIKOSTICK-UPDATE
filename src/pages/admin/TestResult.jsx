@@ -9,8 +9,8 @@ import {
 import {
   getUserResults,
   getUsers,
-  updateStatusReview,
 } from "../../services/manageUser";
+import { setReview } from "../../services/adminService";
 import { ResultRow } from "../../components/test-results/ResultRow";
 import { Pagination } from "../../components/Pagination";
 import { DetailTestResult } from "./DetailTestResult";
@@ -107,9 +107,10 @@ export const TestResult = () => {
   }, [results, users]);
 
   const handleUpdateStatus = async (uid, newStatus) => {
-    const result = await updateStatusReview(uid, newStatus);
-    if (!result.success) {
-      alert("Gagal update: " + result.error);
+    try {
+      await setReview({ uid, status: newStatus });
+    } catch (e) {
+      alert("Gagal update: " + e.message);
     }
   };
 

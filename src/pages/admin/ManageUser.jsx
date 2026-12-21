@@ -12,13 +12,13 @@ import {
   Check,
 } from "lucide-react";
 import { AddUser } from "../../components/admin/AddUser";
+import { getUsers } from "../../services/manageUser";
 import {
-  addUser,
-  deleteUser,
+  createUser,
   editUser,
-  getUsers,
-  resetStatusUser,
-} from "../../services/manageUser";
+  deleteUser,
+  resetProgress,
+} from "../../services/adminService";
 import { EditUser } from "../../components/admin/EditUser";
 import { DeleteUser } from "../../components/admin/deleteUser";
 import { Pagination } from "../../components/Pagination";
@@ -68,9 +68,9 @@ export const ManageUser = () => {
   }, []);
 
   const handleAddUser = async (formData) => {
-    const { name, email, password, role } = formData;
-    const result = await addUser(name, email, password, role);
-    if (result.success) {
+    const { name, email, password, role, position, company } = formData;
+    try {
+      await createUser({ name, email, password, role, position, company });
       Swal.fire({
         title: "Berhasil!",
         text: "User Berhasil Ditambahkan",
@@ -78,10 +78,10 @@ export const ManageUser = () => {
         confirmButtonColor: "#2563eb",
       });
       setIsAddModalOpen(false);
-    } else {
+    } catch (e) {
       Swal.fire({
         title: "Gagal!",
-        text: "Gagal menambahkan user: " + result.error,
+        text: "Gagal menambahkan user: " + e.message,
         icon: "error",
         confirmButtonColor: "#e53e3e",
       });
@@ -90,8 +90,8 @@ export const ManageUser = () => {
 
   const handleEditUser = async (formData) => {
     const { name, email, role } = formData;
-    const result = await editUser(selectedUser.id, name, email, role);
-    if (result.success) {
+    try {
+      await editUser({ uid: selectedUser.id, name, email, role });
       Swal.fire({
         title: "Berhasil!",
         text: "User Berhasil Diupdate",
@@ -99,10 +99,10 @@ export const ManageUser = () => {
         confirmButtonColor: "#2563eb",
       });
       setIsEditModalOpen(false);
-    } else {
+    } catch (e) {
       Swal.fire({
         title: "Gagal!",
-        text: "Gagal mengupdate user: " + result.error,
+        text: "Gagal mengupdate user: " + e.message,
         icon: "error",
         confirmButtonColor: "#e53e3e",
       });
@@ -125,37 +125,26 @@ export const ManageUser = () => {
     if (!resultConfirm.isConfirmed) return;
 
     try {
-      // 2. Eksekusi API
-      const result = await resetStatusUser(selectedUser.id);
-
-      // 3. Status Akhir
-      if (result.success) {
-        Swal.fire({
-          title: "Berhasil",
-          text: "Progres tes telah diatur ulang.",
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-      } else {
-        Swal.fire({
-          title: "Gagal",
-          text: result.message || "Gagal mereset data.",
-          icon: "error",
-        });
-      }
-    } catch (error) {
+      await resetProgress({ uid: selectedUser.id });
       Swal.fire({
-        title: "Error",
-        text: "Terjadi kesalahan sistem/jaringan.",
+        title: "Berhasil",
+        text: "Progres tes telah diatur ulang.",
+        icon: "success",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (e) {
+      Swal.fire({
+        title: "Gagal",
+        text: e.message || "Gagal mereset data.",
         icon: "error",
       });
     }
   };
 
   const handleDeleteUser = async () => {
-    const result = await deleteUser(selectedUser.id);
-    if (result.success) {
+    try {
+      await deleteUser({ uid: selectedUser.id });
       Swal.fire({
         title: "Berhasil!",
         text: "User Berhasil Dihapus",
@@ -163,10 +152,10 @@ export const ManageUser = () => {
         confirmButtonColor: "#2563eb",
       });
       setIsDeleteModalOpen(false);
-    } else {
+    } catch (e) {
       Swal.fire({
         title: "Gagal!",
-        text: "Gagal menghapus user: " + result.error,
+        text: "Gagal menghapus user: " + e.message,
         icon: "error",
         confirmButtonColor: "#e53e3e",
       });
@@ -262,10 +251,11 @@ export const ManageUser = () => {
       setLoading(true);
       const result = await sendEmail(selectedUsers, users);
       if (result.success) {
+        const { sent = 0, failed = [] } = result.data || {};
         Swal.fire({
-          title: "Email Terkirim!",
-          text: `Email berhasil dikirim ke ${selectedUsers.length} pengguna.`,
-          icon: "success",
+          title: failed.length ? "Sebagian Terkirim" : "Email Terkirim!",
+          text: `Berhasil: ${sent}. Gagal: ${failed.length}.`,
+          icon: failed.length ? "warning" : "success",
           confirmButtonColor: "#2563eb",
         });
         setSelectedUsers([]);
