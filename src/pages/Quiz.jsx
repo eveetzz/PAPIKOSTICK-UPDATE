@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { auth, db, functions } from "../firebase";
-import { httpsCallable } from "firebase/functions";
+import { auth, db } from "../firebase";
+import { api } from "../services/api";
 import { getQuestions } from "../services/fetchJson";
 
 import Swal from "sweetalert2";
@@ -124,9 +124,8 @@ export const Quiz = () => {
             allowEscapeKey: false,
           }).then(async () => {
             try {
-              const requestExtra = httpsCallable(functions, "requestExtraTime");
-              const res = await requestExtra({});
-              const extra = res.data.extraDeadline;
+              const res = await api("requestExtraTime", {});
+              const extra = res.extraDeadline;
               setExtraDeadline(extra);
               setIsExtraTime(true); // Mengunci timer utama ini agar berhenti total
               setVisualDeadline(extra);
@@ -201,13 +200,12 @@ export const Quiz = () => {
     try {
       setIsSaving(true);
 
-      const submitExam = httpsCallable(functions, "submitExam");
-      const res = await submitExam({
+      const res = await api("submitExam", {
         answers: answersRef.current,
         force: forceSubmit,
       });
 
-      const { report, topTraits: top, duration: dur } = res.data;
+      const { report, topTraits: top, duration: dur } = res;
 
       localStorage.removeItem("temp_answers");
 
