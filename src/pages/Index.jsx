@@ -108,11 +108,15 @@ export const Index = () => {
               !tutorialDone ||
               userStatus === "completed" ||
               userStatus === "uncompleted" ||
-              userStatus === "loading"
+              userStatus === "loading" ||
+              userStatus === "in_progress"
             }
             className={`w-full h-[52px] rounded-md shadow-md text-[18px] font-medium transition-all active:scale-95
             ${
-              userStatus === "completed" || userStatus === "uncompleted" || !tutorialDone
+              userStatus === "completed" ||
+              userStatus === "uncompleted" ||
+              userStatus === "in_progress" ||
+              !tutorialDone
                 ? "bg-gray-400 text-gray-200 cursor-not-allowed opacity-60"
                 : "bg-[#2563EB] text-white cursor-pointer hover:bg-[#1088ff]"
             }`}

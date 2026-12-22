@@ -116,13 +116,14 @@ export const Quiz = () => {
         } else {
           Swal.fire({
             title: "Waktu Habis!",
-            text: "Waktu utama telah habis. Apakah Anda ingin menggunakan waktu tambahan 5 menit untuk menyelesaikan jawaban yang tersisa?",
+            text: "Waktu utama telah habis. Waktu tambahan 5 menit akan diberikan untuk menyelesaikan jawaban yang tersisa.",
             icon: "warning",
             confirmButtonText: "Mengerti & Lanjutkan",
             confirmButtonColor: "#3085d6",
             allowOutsideClick: false,
             allowEscapeKey: false,
-          }).then(async () => {
+          });
+          (async () => {
             try {
               const res = await api("requestExtraTime", {});
               const extra = res.extraDeadline;
@@ -137,7 +138,7 @@ export const Quiz = () => {
                 icon: "error",
               });
             }
-          });
+          })();
         }
       }
     }, 1000);
@@ -163,9 +164,8 @@ export const Quiz = () => {
           confirmButtonColor: "#d33",
           allowOutsideClick: false,
           allowEscapeKey: false
-        }).then(() => {
-          handleSubmitRef.current({ forceSubmit: true, status: "uncompleted" });
         });
+        handleSubmitRef.current({ forceSubmit: true, status: "uncompleted" });
       }
     }, 1000);
 

@@ -40,9 +40,11 @@ export const DashboardAdmin = () => {
         (u) => u.examStatus === "completed",
       ).length;
 
-      const pendingReview = users.filter(
-        (u) => u.hasReviewed === false,
-      ).length;
+      const needsReview = (u) =>
+        ["completed", "uncompleted"].includes(u.examStatus) &&
+        u.hasReviewed === false;
+
+      const pendingReview = users.filter(needsReview).length;
 
       // Tes Bulan Ini: dihitung dari users (examStartTime), bukan user_results.
       // Bulan saat tes dikerjakan + status completed.
@@ -56,7 +58,7 @@ export const DashboardAdmin = () => {
       }).length;
 
       const statusReview = users
-        .filter((u) => u.hasReviewed === false)
+        .filter(needsReview)
         .slice(0, 5)
         .map((u) => {
           const date = u.examEndTime?.toDate

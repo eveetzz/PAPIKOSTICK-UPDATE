@@ -102,11 +102,7 @@ const handlers = {
     if (user.extraDeadline) {
       throw new HttpsError("failed-precondition", "Waktu tambahan sudah pernah diambil");
     }
-    const endMs = toMillis(user.examEndTime);
     const now = Date.now();
-    if (endMs === null || now >= endMs) {
-      throw new HttpsError("failed-precondition", "Waktu utama sudah habis");
-    }
     const extraDeadline = now + EXTRA_MS;
     await userRef.update({ extraDeadline });
     return { extraDeadline };
