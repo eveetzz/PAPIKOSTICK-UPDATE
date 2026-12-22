@@ -1,12 +1,12 @@
 import { auth } from "../firebase";
-import { api } from "./api";
+import { apiPost, apiPatch, apiDelete } from "./api";
 
-export const createUser = (payload) => api("createUser", payload);
-export const editUser = (payload) => api("editUser", payload);
-export const deleteUser = (payload) => api("deleteUser", payload);
-export const resetProgress = (payload) => api("resetProgress", payload);
-export const setReview = (payload) => api("setReview", payload);
-export const sendExamEmail = (payload) => api("sendExamEmail", payload);
+export const createUser = (payload) => apiPost("/users", payload);
+export const editUser = ({ uid, ...rest }) => apiPatch(`/users/${uid}`, rest);
+export const deleteUser = ({ uid }) => apiDelete(`/users/${uid}`);
+export const resetProgress = ({ uid }) => apiPost(`/users/${uid}/reset`);
+export const setReview = ({ uid, status }) => apiPatch(`/users/${uid}/review`, { status });
+export const sendExamEmail = (payload) => apiPost("/emails/exam", payload);
 
 export const refreshMyToken = () => {
   return auth.currentUser ? auth.currentUser.getIdToken(true) : Promise.resolve();

@@ -1,3 +1,3 @@
-import { api } from "./api";
+import { apiPost } from "./api";
 
-export const startExam = (payload) => api("startExam", payload || {});
+export const startExam = () => apiPost("/exams/start");

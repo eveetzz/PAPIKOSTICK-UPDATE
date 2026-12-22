@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { auth, db } from "../firebase";
-import { api } from "../services/api";
+import { apiPost } from "../services/api";
 import { getQuestions } from "../services/fetchJson";
 
 import Swal from "sweetalert2";
@@ -112,7 +112,7 @@ export const Quiz = () => {
           Object.keys(answersRef.current).length === questions.length;
 
         if (allAnswered) {
-          handleSubmitRef.current();
+          handleSubmitRef.current({ forceSubmit: true });
         } else {
           Swal.fire({
             title: "Waktu Habis!",
@@ -125,7 +125,7 @@ export const Quiz = () => {
           });
           (async () => {
             try {
-              const res = await api("requestExtraTime", {});
+              const res = await apiPost("/exams/extra-time");
               const extra = res.extraDeadline;
               setExtraDeadline(extra);
               setIsExtraTime(true); // Mengunci timer utama ini agar berhenti total
@@ -180,6 +180,8 @@ export const Quiz = () => {
     }
 
     const { forceSubmit = false } = options;
+    const pastDeadline = actualDeadline !== null && Date.now() > actualDeadline;
+    const force = forceSubmit || pastDeadline;
 
     if (!auth.currentUser) return alert("User tidak ditemukan");
 
@@ -200,9 +202,9 @@ export const Quiz = () => {
     try {
       setIsSaving(true);
 
-      const res = await api("submitExam", {
+      const res = await apiPost("/exams/submit", {
         answers: answersRef.current,
-        force: forceSubmit,
+        force,
       });
 
       const { report, topTraits: top, duration: dur } = res;
