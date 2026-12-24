@@ -9,7 +9,7 @@ lerna-debug.log*
 
 importService.json
 newImportService.json
-.env
+# .env
 node_modules
 dist
 dist-ssr
