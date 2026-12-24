@@ -395,15 +395,15 @@
     "id": "Q29_A",
     "number": 29,
     "answer": "A",
-    "trait": "O",
-    "code": "O29"
+    "trait": "F",
+    "code": "F29"
   },
   {
     "id": "Q29_B",
     "number": 29,
     "answer": "B",
-    "trait": "F",
-    "code": "F29"
+    "trait": "O",
+    "code": "O29"
   },
   {
     "id": "Q30_A",
@@ -423,43 +423,43 @@
     "id": "Q31_A",
     "number": 31,
     "answer": "A",
-    "trait": "R",
-    "code": "R31"
+    "trait": "G",
+    "code": "G31"
   },
   {
     "id": "Q31_B",
     "number": 31,
     "answer": "B",
-    "trait": "G",
-    "code": "G31"
+    "trait": "R",
+    "code": "R31"
   },
   {
     "id": "Q32_A",
     "number": 32,
     "answer": "A",
-    "trait": "D",
-    "code": "D32"
+    "trait": "L",
+    "code": "L32"
   },
   {
     "id": "Q32_B",
     "number": 32,
     "answer": "B",
-    "trait": "L",
-    "code": "L32"
+    "trait": "D",
+    "code": "D32"
   },
   {
     "id": "Q33_A",
     "number": 33,
     "answer": "A",
-    "trait": "C",
-    "code": "C33"
+    "trait": "I",
+    "code": "I33"
   },
   {
     "id": "Q33_B",
     "number": 33,
     "answer": "B",
-    "trait": "I",
-    "code": "I33"
+    "trait": "C",
+    "code": "C33"
   },
   {
     "id": "Q34_A",
@@ -493,15 +493,15 @@
     "id": "Q36_A",
     "number": 36,
     "answer": "A",
-    "trait": "A",
-    "code": "A36"
+    "trait": "O",
+    "code": "O36"
   },
   {
     "id": "Q36_B",
     "number": 36,
     "answer": "B",
-    "trait": "O",
-    "code": "O36"
+    "trait": "A",
+    "code": "A36"
   },
   {
     "id": "Q37_A",
@@ -801,15 +801,15 @@
     "id": "Q58_A",
     "number": 58,
     "answer": "A",
-    "trait": "A",
-    "code": "A58"
+    "trait": "K",
+    "code": "K58"
   },
   {
     "id": "Q58_B",
     "number": 58,
     "answer": "B",
-    "trait": "K",
-    "code": "K58"
+    "trait": "A",
+    "code": "A58"
   },
   {
     "id": "Q59_A",
@@ -955,15 +955,15 @@
     "id": "Q69_A",
     "number": 69,
     "answer": "A",
-    "trait": "A",
-    "code": "A69"
+    "trait": "F",
+    "code": "F69"
   },
   {
     "id": "Q69_B",
     "number": 69,
     "answer": "B",
-    "trait": "F",
-    "code": "F69"
+    "trait": "A",
+    "code": "A69"
   },
   {
     "id": "Q70_A",
@@ -1081,15 +1081,15 @@
     "id": "Q78_A",
     "number": 78,
     "answer": "A",
-    "trait": "E",
-    "code": "E78"
+    "trait": "D",
+    "code": "D78"
   },
   {
     "id": "Q78_B",
     "number": 78,
     "answer": "B",
-    "trait": "D",
-    "code": "D78"
+    "trait": "E",
+    "code": "E78"
   },
   {
     "id": "Q79_A",
@@ -1151,29 +1151,29 @@
     "id": "Q83_A",
     "number": 83,
     "answer": "A",
-    "trait": "T",
-    "code": "T83"
+    "trait": "I",
+    "code": "I83"
   },
   {
     "id": "Q83_B",
     "number": 83,
     "answer": "B",
-    "trait": "I",
-    "code": "I83"
+    "trait": "T",
+    "code": "T83"
   },
   {
     "id": "Q84_A",
     "number": 84,
     "answer": "A",
-    "trait": "V",
-    "code": "V84"
+    "trait": "T",
+    "code": "T84"
   },
   {
     "id": "Q84_B",
     "number": 84,
     "answer": "B",
-    "trait": "T",
-    "code": "T84"
+    "trait": "V",
+    "code": "V84"
   },
   {
     "id": "Q85_A",
@@ -1207,15 +1207,15 @@
     "id": "Q87_A",
     "number": 87,
     "answer": "A",
-    "trait": "D",
-    "code": "D87"
+    "trait": "R",
+    "code": "R87"
   },
   {
     "id": "Q87_B",
     "number": 87,
     "answer": "B",
-    "trait": "R",
-    "code": "R87"
+    "trait": "D",
+    "code": "D87"
   },
   {
     "id": "Q88_A",
@@ -1249,14 +1249,14 @@
     "id": "Q90_A",
     "number": 90,
     "answer": "A",
-    "trait": "N",
-    "code": "N90"
+    "trait": "W",
+    "code": "W90"
   },
   {
     "id": "Q90_B",
     "number": 90,
     "answer": "B",
-    "trait": "W",
-    "code": "W90"
+    "trait": "N",
+    "code": "N90"
   }
 ]

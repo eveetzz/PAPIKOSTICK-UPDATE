@@ -1,0 +1,1565 @@
+{
+  "info": {
+    "_postman_id": "7f1c2e4a-9b30-4d51-8e62-0a5b9c3d7e11",
+    "name": "PSI REST API",
+    "description": "Demo lengkap 11 endpoint REST (server/) + bukti fitur visualisasi yang TIDAK punya API (Firestore listener).\n\nPERSIAPAN:\n1. cd server && npm start  (http://localhost:3001)\n2. Login di browser http://localhost:5173 sebagai admin, ambil ID token:\n   import(\"/src/firebase.js\").then(m => m.auth.currentUser.getIdToken())\n   isi ke Collection Variable adminToken.\n3. Login sebagai user uji, ambil token, isi ke userToken.\n4. Run folder berurutan: 00 → 01 → 02 → 03 → 04.\n\nPOST /users otomatis menyimpan uid baru ke variable newUid.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminUid",
+      "value": "RSeJ0DnKSNgneb4DgrwxhmKRiGB3"
+    },
+    {
+      "key": "userUid",
+      "value": "cMjr4LYO2eX3t0sG1kroI2J5eW93"
+    },
+    {
+      "key": "newUid",
+      "value": ""
+    },
+    {
+      "key": "demoEmail",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Health & Auth Guard",
+      "description": "Konvensi respons, autentikasi Bearer, guard role, route lama.",
+      "item": [
+        {
+          "name": "01 GET /health (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.ok).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 POST /exams/start tanpa token → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "start"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.code).to.eql(\"unauthenticated\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 POST /api/startExam (route RPC lama) → 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/startExam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "startExam"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 POST /exams/start dengan adminToken → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "start"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.code).to.eql(\"permission-denied\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 PATCH /users/:uid/review dengan userToken → 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userUid}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userUid}}",
+                "review"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.code).to.eql(\"permission-denied\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Users — Lifecycle",
+      "description": "Siklus hidup user: create, edit, role, review, duplicate error, last-admin guard, delete.",
+      "item": [
+        {
+          "name": "06 POST /users (create → newUid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo User\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"demo1234\",\n  \"role\": \"user\",\n  \"position\": \"Staff\",\n  \"company\": \"UPJ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"newUid\", pm.response.json().data.uid);",
+                  "console.log(\"newUid =\", pm.collectionVariables.get(\"newUid\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Set demoEmail di Collection Variable sebelum jalan, mis. demo.20261223@mail.com.\nAtau aktifkan Pre-request Script di folder ini untuk auto-generate."
+        },
+        {
+          "name": "07 PATCH /users/:uid (edit)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo User Edited\",\n  \"email\": \"{{demoEmail}}\",\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 PATCH /users/:uid/role → admin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}",
+                "role"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 PATCH /users/:uid/role → user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}",
+                "role"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 PATCH /users/:uid/review → true",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}",
+                "review"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 PATCH /users/:uid/review → false",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}",
+                "review"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 POST /users email duplikat → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"demo1234\",\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.code).to.eql(\"already-exists\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 PATCH /users/:adminUid/role → user (last admin) → 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{adminUid}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{adminUid}}",
+                "role"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.message).to.include(\"admin terakhir\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 DELETE /users/:newUid (cleanup opsional)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "description": "Hapus hanya kalau tidak lanjut ke folder 02/03. Kalau lanjut, jalankan ini di akhir folder 03."
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"demoEmail\")) {",
+              "  pm.collectionVariables.set(\"demoEmail\", \"demo.\" + Date.now() + \"@mail.com\");",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Exams — Flow",
+      "description": "Siklus ujian: start, extra-time, submit 90 jawaban (completed), submit seadanya force (uncompleted).",
+      "item": [
+        {
+          "name": "15 POST /exams/start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "start"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.data.examEndTime).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "description": "userToken HARUS milik user baru (newUid) atau user yang examStatus = '-'."
+        },
+        {
+          "name": "16 POST /exams/start ulang → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "start"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 POST /exams/extra-time",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/extra-time",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "extra-time"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.data.extraDeadline).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 POST /exams/extra-time ulang → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/extra-time",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "extra-time"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.message).to.include(\"sudah pernah diambil\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 POST /exams/submit 90 jawaban → completed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {\n    \"1\": \"b\",\n    \"2\": \"a\",\n    \"3\": \"b\",\n    \"4\": \"a\",\n    \"5\": \"b\",\n    \"6\": \"a\",\n    \"7\": \"b\",\n    \"8\": \"a\",\n    \"9\": \"b\",\n    \"10\": \"a\",\n    \"11\": \"b\",\n    \"12\": \"a\",\n    \"13\": \"b\",\n    \"14\": \"a\",\n    \"15\": \"b\",\n    \"16\": \"a\",\n    \"17\": \"b\",\n    \"18\": \"a\",\n    \"19\": \"b\",\n    \"20\": \"a\",\n    \"21\": \"b\",\n    \"22\": \"a\",\n    \"23\": \"b\",\n    \"24\": \"a\",\n    \"25\": \"b\",\n    \"26\": \"a\",\n    \"27\": \"b\",\n    \"28\": \"a\",\n    \"29\": \"b\",\n    \"30\": \"a\",\n    \"31\": \"b\",\n    \"32\": \"a\",\n    \"33\": \"b\",\n    \"34\": \"a\",\n    \"35\": \"b\",\n    \"36\": \"a\",\n    \"37\": \"b\",\n    \"38\": \"a\",\n    \"39\": \"b\",\n    \"40\": \"a\",\n    \"41\": \"b\",\n    \"42\": \"a\",\n    \"43\": \"b\",\n    \"44\": \"a\",\n    \"45\": \"b\",\n    \"46\": \"a\",\n    \"47\": \"b\",\n    \"48\": \"a\",\n    \"49\": \"b\",\n    \"50\": \"a\",\n    \"51\": \"b\",\n    \"52\": \"a\",\n    \"53\": \"b\",\n    \"54\": \"a\",\n    \"55\": \"b\",\n    \"56\": \"a\",\n    \"57\": \"b\",\n    \"58\": \"a\",\n    \"59\": \"b\",\n    \"60\": \"a\",\n    \"61\": \"b\",\n    \"62\": \"a\",\n    \"63\": \"b\",\n    \"64\": \"a\",\n    \"65\": \"b\",\n    \"66\": \"a\",\n    \"67\": \"b\",\n    \"68\": \"a\",\n    \"69\": \"b\",\n    \"70\": \"a\",\n    \"71\": \"b\",\n    \"72\": \"a\",\n    \"73\": \"b\",\n    \"74\": \"a\",\n    \"75\": \"b\",\n    \"76\": \"a\",\n    \"77\": \"b\",\n    \"78\": \"a\",\n    \"79\": \"b\",\n    \"80\": \"a\",\n    \"81\": \"b\",\n    \"82\": \"a\",\n    \"83\": \"b\",\n    \"84\": \"a\",\n    \"85\": \"b\",\n    \"86\": \"a\",\n    \"87\": \"b\",\n    \"88\": \"a\",\n    \"89\": \"b\",\n    \"90\": \"a\"\n  },\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "submit"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.data.status).to.eql(\"completed\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 POST /exams/submit ulang → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {\n    \"1\": \"b\",\n    \"2\": \"a\",\n    \"3\": \"b\",\n    \"4\": \"a\",\n    \"5\": \"b\",\n    \"6\": \"a\",\n    \"7\": \"b\",\n    \"8\": \"a\",\n    \"9\": \"b\",\n    \"10\": \"a\",\n    \"11\": \"b\",\n    \"12\": \"a\",\n    \"13\": \"b\",\n    \"14\": \"a\",\n    \"15\": \"b\",\n    \"16\": \"a\",\n    \"17\": \"b\",\n    \"18\": \"a\",\n    \"19\": \"b\",\n    \"20\": \"a\",\n    \"21\": \"b\",\n    \"22\": \"a\",\n    \"23\": \"b\",\n    \"24\": \"a\",\n    \"25\": \"b\",\n    \"26\": \"a\",\n    \"27\": \"b\",\n    \"28\": \"a\",\n    \"29\": \"b\",\n    \"30\": \"a\",\n    \"31\": \"b\",\n    \"32\": \"a\",\n    \"33\": \"b\",\n    \"34\": \"a\",\n    \"35\": \"b\",\n    \"36\": \"a\",\n    \"37\": \"b\",\n    \"38\": \"a\",\n    \"39\": \"b\",\n    \"40\": \"a\",\n    \"41\": \"b\",\n    \"42\": \"a\",\n    \"43\": \"b\",\n    \"44\": \"a\",\n    \"45\": \"b\",\n    \"46\": \"a\",\n    \"47\": \"b\",\n    \"48\": \"a\",\n    \"49\": \"b\",\n    \"50\": \"a\",\n    \"51\": \"b\",\n    \"52\": \"a\",\n    \"53\": \"b\",\n    \"54\": \"a\",\n    \"55\": \"b\",\n    \"56\": \"a\",\n    \"57\": \"b\",\n    \"58\": \"a\",\n    \"59\": \"b\",\n    \"60\": \"a\",\n    \"61\": \"b\",\n    \"62\": \"a\",\n    \"63\": \"b\",\n    \"64\": \"a\",\n    \"65\": \"b\",\n    \"66\": \"a\",\n    \"67\": \"b\",\n    \"68\": \"a\",\n    \"69\": \"b\",\n    \"70\": \"a\",\n    \"71\": \"b\",\n    \"72\": \"a\",\n    \"73\": \"b\",\n    \"74\": \"a\",\n    \"75\": \"b\",\n    \"76\": \"a\",\n    \"77\": \"b\",\n    \"78\": \"a\",\n    \"79\": \"b\",\n    \"80\": \"a\",\n    \"81\": \"b\",\n    \"82\": \"a\",\n    \"83\": \"b\",\n    \"84\": \"a\",\n    \"85\": \"b\",\n    \"86\": \"a\",\n    \"87\": \"b\",\n    \"88\": \"a\",\n    \"89\": \"b\",\n    \"90\": \"a\"\n  },\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "submit"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 POST /exams/submit answers kosong → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {},\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exams/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exams",
+                "submit"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.message).to.include(\"90 jawaban\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Skenario uncompleted (reset → start → extra-time → force 6 jawaban)",
+          "description": "Jalankan 4 request ini berurutan setelah user di-reset (atau pakai user baru). Membuktikan force:true + 6 jawaban → status uncompleted.",
+          "item": [
+            {
+              "name": "22a POST /users/:newUid/reset",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{newUid}}/reset",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{newUid}}",
+                    "reset"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22b POST /exams/start",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/exams/start",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "exams",
+                    "start"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22c POST /exams/extra-time",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/exams/extra-time",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "exams",
+                    "extra-time"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "22d POST /exams/submit force 6 jawaban → uncompleted",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"answers\": {\n    \"1\": \"b\",\n    \"2\": \"a\",\n    \"3\": \"b\",\n    \"4\": \"a\",\n    \"5\": \"b\",\n    \"6\": \"a\"\n  },\n  \"force\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/exams/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "exams",
+                    "submit"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.data.status).to.eql(\"uncompleted\"); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Reset & Email",
+      "description": "Reset progres (retake) dan kirim email password via EmailJS server-side.",
+      "item": [
+        {
+          "name": "23 POST /users/:newUid/reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}",
+                "reset"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "description": "Reset 6 field users + hapus user_results uid. Auth tetap, bisa retake."
+        },
+        {
+          "name": "24 POST /emails/exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uids\": [\n    \"{{newUid}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/emails/exam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emails",
+                "exam"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.data.sent).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "description": "Buktikan EMAILJS_PRIVATE_KEY (accessToken) jalan. Cek emailSentAt terisi."
+        },
+        {
+          "name": "25 POST /emails/exam uids kosong → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/emails/exam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emails",
+                "exam"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"response\", function () { var j = pm.response.json(); pm.expect(j.error.message).to.include(\"minimal satu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 DELETE /users/:newUid (cleanup akhir)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUid}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "description": "Bersihkan akun demo dari Auth + Firestore + user_results."
+        }
+      ]
+    },
+    {
+      "name": "04 No-API / Firestore (visualisasi)",
+      "description": "Bukti bahwa DetailTestResult, CompareModal, TestResult, dan DashboardAdmin TIDAK memakai endpoint REST. Mereka baca Firestore langsung via onSnapshot (src/services/manageUser.js).\n\nBuka browser login admin → DevTools → Network → lihat listen ke firestore.googleapis.com, bukan request ke server ini. Semua request di folder ini sengaja 404.",
+      "item": [
+        {
+          "name": "27 GET /users → 404 (tidak ada API daftar user)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 GET /results → 404 (tidak ada API daftar hasil)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "results"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 GET /results/:id → 404 (tidak ada API detail hasil)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/results/{{userUid}}_1797848472440",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "results",
+                "{{userUid}}_1797848472440"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 GET /compare?uids=a,b → 404 (tidak ada API compare)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/compare?uids={{userUid}},{{adminUid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "compare"
+              ],
+              "query": [
+                {
+                  "key": "uids",
+                  "value": "{{userUid}},{{adminUid}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 GET /stats → 404 (tidak ada API dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
